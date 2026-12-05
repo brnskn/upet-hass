@@ -197,11 +197,13 @@ class UbpetMedia:
 
     async def _async_encode(self, frames: list[bytes], fps: float, path: Path) -> None:
         binary = _ffmpeg_binary(self.hass)
+        # Name the input codec: image2pipe guesses it from the first bytes and
+        # for some visits it guesses nothing ("Video: none"), so ffmpeg fails.
         await self.hass.async_add_executor_job(lambda: self.video_dir.mkdir(parents=True, exist_ok=True))
         tmp = path.with_suffix(".part.mp4")
         process = await asyncio.create_subprocess_exec(
             binary, "-hide_banner", "-loglevel", "error",
-            "-f", "image2pipe", "-framerate", str(fps), "-i", "-",
+            "-f", "image2pipe", "-c:v", "mjpeg", "-framerate", str(fps), "-i", "-",
             "-c:v", "libx264", "-preset", "veryfast", "-pix_fmt", "yuv420p",
             "-movflags", "+faststart", "-y", str(tmp),
             stdin=asyncio.subprocess.PIPE,
