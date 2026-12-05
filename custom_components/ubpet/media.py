@@ -30,6 +30,7 @@ from homeassistant.helpers.event import async_track_time_interval
 
 from .const import DOMAIN
 from .video import (
+    new_cat_weight,
     CAT_RECORDS,
     avi_frame_rate,
     download_video,
@@ -158,7 +159,8 @@ class UbpetMedia:
         coordinator, serial = self.coordinator_for(serial)
         if coordinator is None:
             raise LookupError("no UPET litter box")
-        if not any(c.get("catInfoId") == cat_id for _, c in self.cats()):
+        cat = next((c for _, c in self.cats() if c.get("catInfoId") == cat_id), None)
+        if cat is None:
             raise ValueError("unknown cat")
         record = await self.async_find_record(serial, record_id)
         if record is None:
@@ -167,9 +169,15 @@ class UbpetMedia:
         await self.hass.async_add_executor_job(
             lambda: coordinator.client.set_record_cat(record_id, cat_id, replace=replace)
         )
-        name = next((c.get("nickname") for _, c in self.cats() if c.get("catInfoId") == cat_id), None)
+        weight = new_cat_weight(cat, record)
+        if weight is not None:
+            # A correction alone doesn't move the cat's weight on the server, so
+            # the box would keep matching this weight to the wrong cat.
+            await self.hass.async_add_executor_job(lambda: coordinator.client.set_cat_weight(cat, weight))
+            _LOGGER.info("UPET: %s's weight %s -> %s kg after a correction", cat.get("nickname"), cat.get("weight"), weight)
+            cat["weight"] = cat["baseWeight"] = weight
         record["catInfoId"] = cat_id
-        record["catNickname"] = name
+        record["catNickname"] = cat.get("nickname")
         self._pages.clear()
         self.hass.async_create_task(coordinator.async_request_refresh())
         return summarize_record(record)

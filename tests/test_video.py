@@ -76,5 +76,17 @@ class VideoHelpersTest(unittest.TestCase):
         self.assertFalse(video.summarize_record({**record, "videoPath": ""})["video"])
 
 
+
+class NewCatWeightTest(unittest.TestCase):
+    def test_far_from_profile_moves_weight(self):
+        self.assertEqual(video.new_cat_weight({"weight": 5.0}, {"weight": 5.3}), 5.3)
+
+    def test_close_to_profile_keeps_weight(self):
+        self.assertIsNone(video.new_cat_weight({"weight": 5.2}, {"weight": 5.3}))
+
+    def test_missing_or_tiny_weight_keeps_weight(self):
+        self.assertIsNone(video.new_cat_weight({"weight": 5.0}, {"weight": None}))
+        self.assertIsNone(video.new_cat_weight({"weight": 5.0}, {"weight": 0.4}))
+
 if __name__ == "__main__":
     unittest.main()

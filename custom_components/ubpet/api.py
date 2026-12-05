@@ -288,6 +288,27 @@ class UbpetClient:
         else:
             self._request("POST", "/catbox-server/web/box/cat/record/new", payload=payload, auth=True)
 
+    def set_cat_weight(self, cat: dict[str, Any], weight: float) -> None:
+        """Change a cat's profile weight, which the box matches visits against.
+
+        Same call as the app's cat profile editor (POST .../cat/info with the
+        whole profile; weight and baseWeight both set to the new weight).
+        Changing a matched visit's cat does not move the cat's weight on the
+        server, so after such a correction the box keeps picking the wrong cat.
+        """
+        breed = cat.get("breed")
+        payload = {
+            "catInfoId": int(cat["catInfoId"]),
+            "nickname": cat.get("nickname"),
+            "birthday": cat.get("birthday"),
+            "gender": cat.get("gender"),
+            "breed": int(breed) if isinstance(breed, (int, str)) and str(breed).isdigit() else None,
+            "icon": cat.get("icon"),
+            "weight": round(float(weight), 2),
+            "baseWeight": round(float(weight), 2),
+        }
+        self._request("POST", "/catbox-server/web/cat/info", payload=payload, auth=True)
+
     def sign_private_url(self, url: str, valid_seconds: int = 3600) -> str:
         """Signed, time limited URL for a file on the vendor's private storage.
 

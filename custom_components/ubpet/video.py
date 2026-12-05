@@ -133,3 +133,19 @@ def summarize_record(record: dict[str, Any]) -> dict[str, Any]:
         "confirmed": record.get("confirmed"),
         "video": is_allowed_video_url(record.get("videoPath")),
     }
+
+
+# A corrected visit this far (kg) from the cat's profile weight moves the profile weight to it.
+WEIGHT_UPDATE_KG = 0.2
+
+
+def new_cat_weight(cat: dict[str, Any], record: dict[str, Any]) -> float | None:
+    """The cat's new profile weight after a visit was corrected to it, or None to keep it."""
+    try:
+        visit = float(record.get("weight") or 0)
+        current = float(cat.get("weight") or 0)
+    except (TypeError, ValueError):
+        return None
+    if visit < 1 or abs(visit - current) < WEIGHT_UPDATE_KG:
+        return None
+    return round(visit, 2)

@@ -163,7 +163,7 @@ The litter box camera records every visit. This integration exposes those record
 - **Websocket** `ubpet/video` (`serial`, `record_id`) prepares a video and returns a signed, time-limited URL that a `<video>` element can play.
 - **HTTP** `GET /api/ubpet/video/<serial>/<record_id>` serves the MP4 (Home Assistant auth or a signed path required; supports range requests for Safari/iOS).
 
-- **Websocket** `ubpet/assign` (`serial`, `record_id`, `cat_id`) changes which cat a visit belongs to, like the app's correction screen. It uses `PUT /catbox-server/web/box/cat-record` for a visit that already has a cat and `POST /catbox-server/web/box/cat/record/new` for an unmatched one, both with `{"catInfoId", "recordId"}`.
+- **Websocket** `ubpet/assign` (`serial`, `record_id`, `cat_id`) changes which cat a visit belongs to, like the app's correction screen. It uses `PUT /catbox-server/web/box/cat-record` for a visit that already has a cat and `POST /catbox-server/web/box/cat/record/new` for an unmatched one, both with `{"catInfoId", "recordId"}`. The box matches visits to cats by each cat's profile weight, and changing a visit's cat does not move that weight on the server (the app says so too). So when the corrected visit is 0.2 kg or more away from the cat's profile weight, the profile weight is set to the visit's weight with `POST /catbox-server/web/cat/info` (the whole profile, `weight` and `baseWeight` both set), the same call as the app's cat editor.
 - **Cat photos**: `GET /api/ubpet/cat_photo/<cat_id>` (auth or signed path) serves the cat's profile photo, and `ubpet/cats` returns signed paths for `<img>`. The cat list carries unsigned private URLs (403), so the photo is signed through the app's file service first: `GET /v2/file-service-rest/private/download?pName=airpet&validTime=3600&cloudType=2&urls=<url>`.
 
 The vendor stores videos as Motion-JPEG AVI (240x240, ~5 fps) with a broken audio header, which browsers cannot play and ffmpeg cannot open directly. The integration extracts the JPEG frames itself and encodes them to H.264/MP4 with Home Assistant's ffmpeg (under a second per visit on a Raspberry Pi 4).
@@ -259,6 +259,7 @@ Implemented REST endpoints:
 - `POST /v1/ubtechinc-im-manager/im/login`
 - `GET /v1/ubtechinc-im-manager/im/friends`
 - `GET /catbox-server/web/cat/info`
+- `POST /catbox-server/web/cat/info` (cat profile, used for its weight)
 - `POST /catbox-server/web/box/record/new`
 - `PUT /catbox-server/box/config/switch/update`
 - `PUT /catbox-server/box/config/timePeriod/update`

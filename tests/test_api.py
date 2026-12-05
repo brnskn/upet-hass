@@ -301,6 +301,18 @@ class ApiUnitTests(unittest.TestCase):
         self.assertEqual(recorder.requests[1].get_method(), "POST")
         self.assertEqual(recorder.payloads()[1], {"catInfoId": 7, "recordId": 1002})
 
+    def test_set_cat_weight_posts_whole_profile(self):
+        recorder = UrlopenRecorder([self.LOGIN, self.OK])
+        cat = {"catInfoId": 7, "nickname": "Cat", "birthday": "2016-07-02", "gender": 4, "breed": "79",
+               "icon": "https://example.invalid/cat.jpeg", "weight": 5.0, "baseWeight": 5.0, "subWeight": -1.0}
+        with patch.object(api.urllib.request, "urlopen", recorder):
+            self.make_client().set_cat_weight(cat, 5.3)
+        self.assertEqual(recorder.requests[1].selector, "/catbox-server/web/cat/info")
+        self.assertEqual(recorder.requests[1].get_method(), "POST")
+        self.assertEqual(recorder.payloads()[1], {
+            "catInfoId": 7, "nickname": "Cat", "birthday": "2016-07-02", "gender": 4, "breed": 79,
+            "icon": "https://example.invalid/cat.jpeg", "weight": 5.3, "baseWeight": 5.3})
+
     def test_sign_private_url_uses_file_service(self):
         signed = "https://airpet-private-eu.oss-eu-central-1.aliyuncs.com/pro/cat/1/a.jpeg?Expires=1&Signature=x"
         recorder = UrlopenRecorder([self.LOGIN, (200, {"code": 0, "data": [signed]})])
